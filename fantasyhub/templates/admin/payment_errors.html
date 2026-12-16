@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Payment errors</h1>
+<div class="pills mb">{% for k, label in [('open','Open'),('resolved','Resolved'),('all','All')] %}<a class="pill {{ 'on' if show == k }}" href="{{ url_for('admin.payment_errors', show=k) }}" style="text-decoration:none">{{ label }}</a>{% endfor %}</div>
+<div class="card"><div class="tablewrap"><table>
+<thead><tr><th>When</th><th>User</th><th>Gateway</th><th>Code</th><th>What happened</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in rows %}<tr><td class="small">{{ ts(e.created_at) }}</td>
+<td>{% if e.user_id %}<a href="{{ url_for('admin.user_detail', uid=e.user_id) }}">{{ e.name or e.email }}</a><div class="muted small">{{ e.email }}</div>{% else %}<span class="muted">unknown</span>{% endif %}</td>
+<td>{{ e.gateway }}</td><td><code>{{ e.code }}</code></td><td>{{ e.message }}{% if e.note %}<div class="small"><i>Note: {{ e.note }}</i></div>{% endif %}</td>
+<td>{{ 'Resolved' if e.resolved else 'Open' }}</td>
+<td><form method="post" action="{{ url_for('admin.payment_error_resolve', eid=e.id) }}" class="gap">{{ m.csrf() }}<input type="text" name="note" placeholder="Note" class="inline" style="width:120px">
+{% if e.resolved %}<input type="hidden" name="reopen" value="1"><button class="btn small">Reopen</button>{% else %}<button class="btn small">Resolve</button>{% endif %}</form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nothing here.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

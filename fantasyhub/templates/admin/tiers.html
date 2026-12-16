@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Subscription tiers</h1>
+<p class="muted">Set price, billing interval and what each plan includes. Prices are in major units (for example 299 for ₹299). Changes apply to new purchases; people already subscribed keep their current period.</p>
+<div class="grid g2">
+{% for t in tiers %}
+<div class="card"><h3>{{ t.name }} <span class="muted small">({{ t.code }})</span></h3>
+<form method="post">{{ m.csrf() }}<input type="hidden" name="id" value="{{ t.id }}">
+ <label>Name <input type="text" name="name" value="{{ t.name }}" maxlength="40" required></label>
+ <label>Description <input type="text" name="description" value="{{ t.description }}" maxlength="200"></label>
+ <div class="grid g3">
+  <label>Price <input type="number" name="price" step="0.01" min="0" value="{{ '%.2f'|format(t.price_minor / 100) }}" {{ 'readonly' if t.code == 'free' else '' }}></label>
+  <label>Currency <input type="text" name="currency" value="{{ t.currency }}" maxlength="3"></label>
+  <label>Interval <select name="interval"><option value="month" {{ 'selected' if t.interval == 'month' }}>month</option><option value="year" {{ 'selected' if t.interval == 'year' }}>year</option></select></label>
+ </div>
+ <label>Teams allowed per game <input type="number" name="max_teams_per_game" min="0" max="50" value="{{ t.max_teams_per_game }}" required></label>
+ <label>Games included (<code>*</code> for all, or comma-separated codes) <input type="text" name="games" value="{{ games_txt(t) }}"></label>
+ <label class="check"><input type="checkbox" name="allow_suggestions" {{ 'checked' if t.allow_suggestions }}> Squad suggestions and full predictions</label>
+ <label class="check"><input type="checkbox" name="allow_planner" {{ 'checked' if t.allow_planner }}> Transfer planner and chip advice</label>
+ {% if t.code != 'free' %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if t.active }}> Offered for sale</label>{% endif %}
+ <button class="btn primary">Save</button></form></div>
+{% endfor %}
+</div>
+{% endblock %}

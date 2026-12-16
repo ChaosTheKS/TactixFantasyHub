@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Audit log</h1>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th><th>IP</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="small">{{ ts(r.created_at) }}</td><td class="small">{{ r.email or '' }}</td><td><code>{{ r.action }}</code></td><td class="small">{{ r.detail }}</td><td class="small">{{ r.ip or '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Empty.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

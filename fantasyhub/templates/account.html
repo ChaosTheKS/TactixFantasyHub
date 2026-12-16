@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Account · Fantasy Hub{% endblock %}
+{% block content %}
+<h1>Account</h1>
+<div class="grid g2 mb">
+  <div class="card"><h3>Profile</h3><p>{{ me.name }}<br><span class="muted">{{ me.email }}</span></p>
+    <a class="btn small" href="{{ url_for('site.change_password') }}">Change password</a></div>
+  <div class="card"><h3>Plan</h3>
+    <p><b>{{ tier.name if tier else 'Free' }}</b>
+    {% if sub %}<br><span class="muted small">{{ 'Ends' if sub.status == 'canceled' else 'Renews' }} {{ ts(sub.current_period_end) }}{% if sub.status == 'canceled' %} (cancelled){% endif %}</span>{% endif %}</p>
+    <div class="gap"><a class="btn small primary" href="{{ url_for('site.pricing') }}">Change plan</a>
+      {% if sub and sub.status == 'active' %}
+      <form method="post" action="{{ url_for('site.cancel') }}">{{ m.csrf() }}<button class="btn small danger" data-confirm="Stop renewing your plan? You keep access until the paid period ends.">Cancel renewal</button></form>{% endif %}</div></div>
+</div>
+<div class="card"><h3>Payments</h3>
+  {% if pays %}<div class="tablewrap"><table><thead><tr><th>Date</th><th>Plan</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+  {% for p in pays %}<tr><td>{{ ts(p.created_at) }}</td><td>{{ p.tier_name or '' }}</td><td class="num">{{ fmt_price(p.amount_minor, p.currency) }}</td>
+    <td>{% if p.status == 'succeeded' %}<span class="badge green">Paid</span>{% elif p.status == 'failed' %}<span class="badge amber">Failed</span>{% if msgs.get(p.id) %}<div class="small muted">{{ msgs[p.id] }}</div>{% endif %}{% else %}<span class="badge">{{ p.status }}</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div>{% else %}<p class="muted">No payments yet.</p>{% endif %}
+  <p class="hint">Trouble paying? Contact support and quote the date and amount of the failed attempt.</p>
+</div>
+{% endblock %}

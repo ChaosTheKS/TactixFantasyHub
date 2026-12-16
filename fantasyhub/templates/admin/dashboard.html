@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Overview</h1>
+<div class="statbar">
+  <div class="stat"><b>{{ stats.users }}</b><span>Users</span></div>
+  <div class="stat"><b>{{ stats.teams }}</b><span>Teams</span></div>
+  <div class="stat"><b>{{ stats.subs }}</b><span>Paid subscriptions</span></div>
+  <div class="stat"><b style="{{ 'color:#c62828' if stats.errors else '' }}">{{ stats.errors }}</b><span>Open payment errors</span></div>
+</div>
+<div class="card"><h3>Games</h3><div class="tablewrap"><table>
+<thead><tr><th>Game</th><th class="num">Athletes</th><th>Last prediction</th><th>Status</th></tr></thead><tbody>
+{% for g in games %}<tr><td><b>{{ g.name }}</b>{% if g.is_demo %} <span class="badge amber">demo data</span>{% endif %}</td><td class="num">{{ g.n_ent }}</td>
+<td>{{ ts(g.last_pred) or 'never' }}</td><td>{{ 'Active' if g.active else 'Hidden' }}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

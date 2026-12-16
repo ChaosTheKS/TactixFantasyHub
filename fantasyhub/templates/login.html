@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}Log in · Fantasy Hub{% endblock %}
+{% block content %}
+<div class="card narrow" style="margin:30px auto">
+  <h1>Log in</h1>
+  <form method="post">{{ m.csrf() }}
+    <input type="hidden" name="next" value="{{ request.args.get('next','') }}">
+    <label for="email">Email</label><input id="email" name="email" type="email" value="{{ email }}" required autocomplete="username">
+    <label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password">
+    <div class="mt"><button class="btn primary">Log in</button></div>
+  </form>
+  <p class="muted small mt">New here? <a href="{{ url_for('site.register') }}">Create an account</a>. Forgot your password? Ask support to reset it.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Admin · Fantasy Hub{% endblock %}
+{% block content %}
+<div class="adminwrap" style="padding-top:0">
+  <nav class="side">
+    {% set items = [('admin.dashboard','Overview',None),('admin.games','Games and rules','games'),('admin.athletes','Athletes','athletes'),
+       ('admin.data','Data and predictions','data'),('admin.tiers','Subscription tiers','tiers'),('admin.users','Users','users'),
+       ('admin.payment_errors','Payment errors','users'),('admin.audit','Audit log','audit')] %}
+    {% for ep, label, perm in items %}
+      {% if perm is none or perm in admin_perms %}<a href="{{ url_for(ep) }}" class="{{ 'on' if request.endpoint == ep else '' }}">{{ label }}</a>{% endif %}
+    {% endfor %}
+    {% if me.is_primary %}<a href="{{ url_for('admin.admins') }}" class="{{ 'on' if request.endpoint == 'admin.admins' else '' }}">Admins</a>{% endif %}
+  </nav>
+  <section>{% block admin %}{% endblock %}</section>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ game.name }} · Fantasy Hub{% endblock %}
+{% block content %}
+<div class="spread mb"><h1>{{ game.name }}</h1>
+  <a class="btn" href="{{ url_for('site.predictions', code=game.code) }}">See predictions</a></div>
+{% if game.is_demo %}<div class="flash error" style="background:#fff8e1;border-color:#f1deaa;color:#6b4e00">Demo data: clubs and athletes in this pilot are fictional.</div>{% endif %}
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Your teams ({{ teams|length }} of {{ limit }})</h2>
+    {% if teams %}<table><tbody>
+      {% for t in teams %}<tr><td><b>{{ t.name }}</b><div class="muted small">{{ 'Squad set' if t.initialized else 'Draft' }}
+        {% if cfg.transfers and not cfg.transfers.unlimited %} · {{ t.free_transfers }} free transfer{{ '' if t.free_transfers == 1 else 's' }}{% endif %}</div></td>
+        <td class="right"><a class="btn small" href="{{ url_for('site.team_page', team_id=t.id) }}">Open</a></td></tr>{% endfor %}
+    </tbody></table>{% else %}<p class="muted">You have not created a team yet.</p>{% endif %}
+    {% if teams|length >= limit %}<p class="small muted mt">Team limit reached. <a href="{{ url_for('site.pricing') }}">See plans</a> to add more.</p>{% endif %}
+  </div>
+
+  {% if teams|length < limit %}
+  <div class="card">
+    <h2>Create a team</h2>
+    <form method="post" action="{{ url_for('site.create_team', code=game.code) }}">{{ m.csrf() }}
+      <label for="name">Team name</label>
+      <input id="name" name="name" type="text" required maxlength="40" placeholder="e.g. Midnight Strikers">
+      <details class="mt"><summary>I am joining mid-season</summary>
+        <label class="check"><input type="checkbox" name="mid_season" value="1"> Yes, use the mid-season values below</label>
+        <p class="hint">Enter where your real team stands so suggestions and transfer costs are correct.</p>
+        {% if not (cfg.transfers and cfg.transfers.unlimited) %}
+        <label for="free_transfers">Free transfers available</label>
+        <input id="free_transfers" name="free_transfers" type="number" min="0" max="{{ cfg.transfers.max_bank }}" value="{{ cfg.transfers.free_per_gameday }}">
+        <div class="hint">0 to {{ cfg.transfers.max_bank }}. Extra transfers cost {{ cfg.transfers.hit_cost }} points each.</div>
+        {% endif %}
+        <label for="bank">Money in the bank ({{ cfg.format.prefix }}{{ cfg.format.suffix }})</label>
+        <input id="bank" name="bank" type="number" step="any" min="0" max="{{ budget }}" placeholder="e.g. 1.5">
+        <div class="hint">Your remaining budget on top of the squad you enter. Your total budget becomes squad value plus bank.</div>
+        {% if cfg.chips %}<label>Chips you still have</label>
+          {% for c in cfg.chips %}<div class="gap"><span style="min-width:140px">{{ c.name }}</span>
+            <input class="inline" style="width:70px" type="number" name="chip_{{ c.code }}" min="0" max="{{ c.max_uses }}" value="{{ c.max_uses }}">
+            <span class="hint">of {{ c.max_uses }}</span></div>{% endfor %}{% endif %}
+      </details>
+      <div class="mt"><button class="btn primary">Create team</button></div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mt">
+  <h3>Rules for this game</h3>
+  <ul class="small" style="margin:0 0 0 18px;padding:0">
+    {% for s in cfg.squad_slots %}<li>{{ s.count }} × {{ s.label }}{% if s.accepts|length > 1 %} ({{ s.accepts|join('/') }}){% endif %}</li>{% endfor %}
+    <li>Budget {{ money(budget) }}{% if cfg.club_cap %}; at most {{ cfg.club_cap }} per club{% endif %}</li>
+    {% if cfg.transfers and not cfg.transfers.unlimited %}<li>{{ cfg.transfers.free_per_gameday }} free transfer(s) per {{ cfg.gameday_label|lower }}, bank up to {{ cfg.transfers.max_bank }}; extra transfers cost {{ cfg.transfers.hit_cost }} points</li>{% endif %}
+    {% if cfg.transfers and cfg.transfers.unlimited %}<li>Change your lineup freely each {{ cfg.gameday_label|lower }}</li>{% endif %}
+  </ul>
+</div>
+{% endblock %}

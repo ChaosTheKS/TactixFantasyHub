@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Predictions · {{ game.name }}{% endblock %}
+{% block content %}
+<div class="spread mb"><h1>{{ game.name }} predictions</h1>
+  <a class="btn small" href="{{ url_for('site.game_page', code=game.code) }}">Back to game</a></div>
+{% if game.is_demo %}<div class="flash error">This game runs on fictional demo data. Predictions are for testing only.</div>{% endif %}
+{% if not gameday %}
+  <div class="card"><p>No predictions yet. An admin needs to load fixtures and run the prediction engine.</p></div>
+{% else %}
+<p class="muted">{{ cfg.gameday_label }} {{ gameday }}{% if last_run %} · updated {{ ts(last_run.created_at) }} · {{ last_run.sims }} simulations{% endif %}.
+  Expected points are averages across simulated matches; the range shows a likely low and high outcome. These are estimates, not guarantees.</p>
+{% if limited %}<div class="flash ok">Free plan shows the top few per list. <a href="{{ url_for('site.pricing') }}">See plans</a> for the full lists.</div>{% endif %}
+
+{% if fixtures %}
+<div class="card mb"><h3>Fixtures</h3>
+  <div class="gap">{% for f in fixtures %}<span class="badge">{{ f.home }}{% if f.away %} v {{ f.away }}{% endif %}</span>{% endfor %}</div></div>
+{% endif %}
+
+<div class="grid g2 mb">
+  <div class="card"><h3>Biggest expected value rises</h3>
+    <p class="hint">If the predictions come true, these prices are most likely to climb.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Price</th><th class="num">xPts</th><th class="num">Value Δ</th></tr></thead><tbody>
+    {% for r in risers %}<tr><td><b>{{ r.name }}</b><div class="muted small">{{ r.club }} · {{ r.type }}</div></td>
+      <td class="num">{{ money(r.price) }}</td><td class="num">{{ '%.1f'|format(r.exp_pts) }}</td><td class="num up">+{{ '%.1f'|format(r.dv) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No data.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><h3>Likely fallers</h3>
+    <p class="hint">Transfer-out candidates if the predictions come true.</p>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Price</th><th class="num">xPts</th><th class="num">Value Δ</th></tr></thead><tbody>
+    {% for r in fallers %}<tr><td><b>{{ r.name }}</b><div class="muted small">{{ r.club }} · {{ r.type }}</div></td>
+      <td class="num">{{ money(r.price) }}</td><td class="num">{{ '%.1f'|format(r.exp_pts) }}</td><td class="num" style="color:#c62828">{{ '%.1f'|format(r.dv) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No data.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+
+<div class="grid g2">
+{% for t in cfg.types %}
+  <div class="card"><h3>Top {{ t.label }}</h3>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">Price</th><th class="num">xPts</th><th class="num">Range</th></tr></thead><tbody>
+    {% for r in by_type[t.code] %}<tr><td><b>{{ r.name }}</b><div class="muted small">{{ r.club }}</div></td>
+      <td class="num">{{ money(r.price) }}</td><td class="num">{{ '%.1f'|format(r.exp_pts) }}</td>
+      <td class="num muted">{{ '%.0f'|format(r.p10) }}–{{ '%.0f'|format(r.p90) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No data.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

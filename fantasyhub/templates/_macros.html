@@ -1,0 +1,6 @@
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro flashes() %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ 'error' if cat == 'error' else 'ok' }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+{% endmacro %}

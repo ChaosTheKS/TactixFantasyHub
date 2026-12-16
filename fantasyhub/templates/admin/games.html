@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Games and rules</h1>
+<div class="card mb"><div class="tablewrap"><table>
+<thead><tr><th>Name</th><th>Code</th><th>Sport model</th><th>Stage</th><th>Status</th><th></th></tr></thead><tbody>
+{% for g in games %}<tr><td><b>{{ g.name }}</b></td><td>{{ g.code }}</td><td>{{ g.sport }}</td><td>{{ g.stage or '–' }}</td>
+<td>{{ 'Active' if g.active else 'Hidden' }}</td><td class="right"><a class="btn small" href="{{ url_for('admin.game_edit', game_id=g.id) }}">Edit rules</a></td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="card"><h3>Add a game</h3>
+<p class="hint">Starts from a copy of an existing game's rules. Then edit the athlete types, squad slots, budget and scoring to match the new game, and load its athletes and data.</p>
+<form method="post" action="{{ url_for('admin.game_new') }}">{{ m.csrf() }}
+<div class="grid g2">
+<label>Name <input type="text" name="name" required maxlength="80" placeholder="e.g. NBA Fantasy"></label>
+<label>Code (letters, numbers) <input type="text" name="code" required maxlength="20" placeholder="nba"></label>
+<label>Start from <select name="template">{% for t in templates %}<option value="{{ t.code }}">{{ t.name }}</option>{% endfor %}</select></label>
+<label>Prediction model <select name="sport"><option value="">Same as template</option><option value="football">Football</option><option value="f1">F1</option><option value="nfl">NFL</option><option value="generic">Generic (uses points history)</option></select></label>
+</div><button class="btn primary">Create game</button></form></div>
+{% endblock %}

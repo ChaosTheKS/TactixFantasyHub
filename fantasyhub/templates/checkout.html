@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Checkout · Fantasy Hub{% endblock %}
+{% block content %}
+<div class="narrow">
+<h1>Subscribe to {{ tier.name }}</h1>
+<div class="card">
+  <p><b>{{ fmt_price(tier.price_minor, tier.currency) }}</b> per {{ tier.interval }} · up to {{ tier.max_teams_per_game }} team{{ '' if tier.max_teams_per_game == 1 else 's' }} per game</p>
+  {% if gateway == 'stripe' %}
+    <p class="muted small">You will be sent to our payment provider's secure page. We never see or store your card number.</p>
+    <form method="post">{{ m.csrf() }}<button class="btn primary">Continue to payment</button></form>
+  {% else %}
+    <div class="flash error">Test mode. Only test cards work. Never enter a real card.</div>
+    <form method="post" autocomplete="off">{{ m.csrf() }}
+      <label>Test card number <input type="text" name="card" inputmode="numeric" placeholder="4242 4242 4242 4242" required></label>
+      <div class="grid g2">
+        <label>Expiry <input type="text" name="exp" placeholder="MM/YY" required></label>
+        <label>CVC <input type="text" name="cvc" inputmode="numeric" maxlength="4" required></label>
+      </div>
+      <button class="btn primary">Pay {{ fmt_price(tier.price_minor, tier.currency) }}</button>
+    </form>
+    <details class="mt"><summary>Test cards</summary>
+      <p class="small">4242 4242 4242 4242 succeeds. 4000 0000 0000 0002 declined. 4000 0000 0000 9995 insufficient funds. 4000 0000 0000 0069 expired card. 4000 0000 0000 0127 wrong CVC. 4000 0000 0000 0119 processing error. Use any future expiry and any CVC.</p></details>
+  {% endif %}
+</div>
+<p class="mt"><a href="{{ url_for('site.pricing') }}">Back to plans</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+<!doctype html>
+{% import "_macros.html" as m with context %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fantasy Hub{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="{{ url_for('site.index') }}">Fantasy<span>Hub</span></a>
+    <nav>
+      {% if me %}
+        <a href="{{ url_for('site.dashboard') }}">My teams</a>
+        {% for gm in nav_games %}<a href="{{ url_for('site.game_page', code=gm.code) }}">{{ gm.name.split(' ')[0] if gm.code in ('epl','ucl','f1','nfl') else gm.name }}</a>{% endfor %}
+      {% endif %}
+      <a href="{{ url_for('site.pricing') }}">Plans</a>
+      {% if is_admin %}<a href="{{ url_for('admin.dashboard') }}">Admin</a>{% endif %}
+    </nav>
+    <div class="gap">
+      {% if me %}
+        <a href="{{ url_for('site.account') }}">{{ me.name }}</a>
+        <form method="post" action="{{ url_for('site.logout') }}">{{ m.csrf() }}<button class="linkbtn">Log out</button></form>
+      {% else %}
+        <a href="{{ url_for('site.login') }}">Log in</a>
+        <a class="btn primary small" href="{{ url_for('site.register') }}">Sign up</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% block banner %}{% endblock %}
+<main class="container" style="padding-top:16px;padding-bottom:40px">
+  {{ m.flashes() }}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

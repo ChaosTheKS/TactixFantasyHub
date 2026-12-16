@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Plans · Fantasy Hub{% endblock %}
+{% block content %}
+<h1>Plans</h1>
+<p class="muted">Pick the plan that fits how many teams you run. You can cancel at any time and keep access until the paid period ends.</p>
+{% if gateway == 'sandbox' %}<div class="flash error">Payments are in test mode. Use a test card such as 4242 4242 4242 4242. No real money moves.</div>{% endif %}
+<div class="grid g3 mt">
+  {% for t in tiers %}
+  <div class="card tier{{ ' current' if current and current.id == t.id else '' }}">
+    <h2 style="margin:0">{{ t.name }}</h2>
+    <div class="price">{% if t.price_minor %}{{ fmt_price(t.price_minor, t.currency) }}<span class="muted small"> / {{ t.interval }}</span>{% else %}Free{% endif %}</div>
+    <div class="muted">{{ t.description }}</div>
+    <ul class="small">
+      <li>Up to <b>{{ t.max_teams_per_game }}</b> team{{ '' if t.max_teams_per_game == 1 else 's' }} per game</li>
+      <li>{{ 'Full prediction lists and squad suggestions' if t.allow_suggestions else 'Top few predictions only' }}</li>
+      <li>{{ 'Transfer planner with chip advice' if t.allow_planner else 'No transfer planner' }}</li>
+    </ul>
+    {% if current and current.id == t.id %}<span class="badge green">Your plan</span>
+    {% elif t.price_minor %}
+      {% if me %}<a class="btn primary" href="{{ url_for('site.checkout', tier_id=t.id) }}">Choose {{ t.name }}</a>
+      {% else %}<a class="btn primary" href="{{ url_for('site.register') }}">Sign up to choose</a>{% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

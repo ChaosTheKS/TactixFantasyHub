@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "_macros.html" as m with context %}
+{% block title %}{{ team.name }} · {{ game.name }}{% endblock %}
+{% block content %}
+<div class="spread mb">
+  <div>
+    <a class="small" href="{{ url_for('site.game_page', code=game.code) }}">← {{ game.name }}</a>
+    <h1 style="margin:2px 0 0"><span id="teamname">{{ team.name }}</span>
+      <button class="btn small" id="renamebtn" type="button">Rename</button></h1>
+  </div>
+  <div class="gap"><a class="btn" href="{{ url_for('site.predictions', code=game.code) }}">Predictions</a></div>
+</div>
+<div id="builder" data-team-id="{{ team.id }}" data-csrf="{{ csrf_token() }}" data-pricing="{{ url_for('site.pricing') }}">
+  <div class="card">Loading your team…</div>
+</div>
+
+<details class="card mt">
+  <summary>Team settings (mid-season corrections, delete)</summary>
+  <form method="post" action="{{ url_for('site.team_settings', team_id=team.id) }}" class="mt">{{ m.csrf() }}
+    <div class="grid g3">
+      <div><label for="budget_total">Total budget ({{ cfg.format.prefix }}{{ cfg.format.suffix }})</label>
+        <input id="budget_total" name="budget_total" type="number" step="any" value="{{ team.budget_total }}">
+        <div class="hint">Squad value plus bank. Changes when your real team's value changes.</div></div>
+      {% if not (cfg.transfers and cfg.transfers.unlimited) %}
+      <div><label for="ft">Free transfers</label>
+        <input id="ft" name="free_transfers" type="number" min="0" max="{{ cfg.transfers.max_bank }}" value="{{ team.free_transfers }}"></div>{% endif %}
+      {% set chips = team.chips|from_json %}
+      {% for c in cfg.chips %}<div><label>{{ c.name }} left</label>
+        <input type="number" name="chip_{{ c.code }}" min="0" max="{{ c.max_uses }}" value="{{ chips.get(c.code, 0) }}"></div>{% endfor %}
+    </div>
+    <div class="gap mt"><button class="btn primary">Save settings</button></div>
+  </form>
+  <form method="post" action="{{ url_for('site.team_delete', team_id=team.id) }}" class="mt">{{ m.csrf() }}
+    <button class="btn danger" data-confirm="Delete this team permanently?">Delete team</button></form>
+</details>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/builder.js') }}"></script>{% endblock %}

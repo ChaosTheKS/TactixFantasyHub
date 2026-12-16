@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero" style="margin:-16px -16px 24px;padding-left:16px;padding-right:16px;border-radius:0 0 14px 14px">
+  <div class="container" style="padding:0">
+    <h1 style="font-size:2.2rem">Every fantasy game. One hub.</h1>
+    <p>Build and manage your teams for football, F1 and NFL in one place. Get a squad suggested from scratch or built around
+       your favourite players, and see which transfers could grow your team value most.</p>
+    <div class="gap mt">
+      {% if me %}<a class="btn primary" href="{{ url_for('site.dashboard') }}">Go to my teams</a>
+      {% else %}<a class="btn primary" href="{{ url_for('site.register') }}">Create a free account</a>
+      <a class="btn" href="{{ url_for('site.login') }}">Log in</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<h2>Games</h2>
+<div class="grid g3">
+  {% for g in games %}
+  <div class="card">
+    <h3>{{ g.name }}</h3>
+    <p class="muted small">
+      {% if g.sport == 'football' %}Pick a 15-player squad within budget and club limits.
+      {% elif g.sport == 'f1' %}Pick 5 drivers and 2 constructors under the cost cap.
+      {% elif g.sport == 'nfl' %}Fill QB, RB, WR, TE, FLEX, K and D/ST slots under a salary cap.
+      {% else %}Build a squad within the game's budget.{% endif %}
+    </p>
+    {% if me %}<a class="btn small" href="{{ url_for('site.game_page', code=g.code) }}">Open</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="mt">Plans</h2>
+<div class="grid g3">
+  {% for t in tiers %}
+  <div class="card tier">
+    <h3>{{ t.name }}</h3>
+    <div class="price">{% if t.price_minor %}{{ fmt_price(t.price_minor, t.currency) }}<span class="muted small"> / {{ t.interval }}</span>{% else %}Free{% endif %}</div>
+    <div class="muted small">{{ t.description }}</div>
+    <div class="small">Up to <b>{{ t.max_teams_per_game }}</b> team{{ '' if t.max_teams_per_game == 1 else 's' }} per game</div>
+  </div>
+  {% endfor %}
+</div>
+<p class="muted small mt">Predictions are statistical estimates, not guarantees. Fantasy Hub is independent and is not affiliated with any league, club or fantasy operator.</p>
+{% endblock %}

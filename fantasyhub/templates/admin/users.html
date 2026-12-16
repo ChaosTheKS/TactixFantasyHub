@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Users</h1>
+<form method="get" class="gap mb"><input type="search" name="q" value="{{ q }}" placeholder="Search email or name" class="inline" style="width:240px">
+ <label class="check" style="margin:0"><input type="checkbox" name="filter" value="errors" {{ 'checked' if flt == 'errors' }}> Open payment errors only</label>
+ <button class="btn small">Search</button></form>
+<div class="card"><div class="tablewrap"><table>
+<thead><tr><th>User</th><th>Plan</th><th class="num">Teams</th><th class="num">Payment errors</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td><b>{{ u.name }}</b><div class="muted small">{{ u.email }}</div></td><td>{{ u.tier_name or 'Free' }}</td><td class="num">{{ u.n_teams }}</td>
+<td class="num">{% if u.n_errors %}<span class="badge red">{{ u.n_errors }} open</span>{% else %}0{% endif %}</td><td class="small">{{ ts(u.created_at) }}</td>
+<td>{{ 'Active' if u.active else 'Disabled' }}</td><td class="right"><a class="btn small" href="{{ url_for('admin.user_detail', uid=u.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="7" class="muted">No users found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

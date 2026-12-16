@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}My teams · Fantasy Hub{% endblock %}
+{% block content %}
+<div class="spread mb"><h1>My teams</h1>
+  <span class="badge blue">Plan: {{ feats.tier.name if feats.tier else 'Free' }}</span></div>
+{% for r in rows %}
+<div class="card mb">
+  <div class="spread">
+    <h2 style="margin:0">{{ r.game.name }}{% if r.game.is_demo %} <span class="badge amber">demo data</span>{% endif %}</div>
+    <div class="gap"><span class="muted small">{{ r.teams|length }} of {{ r.limit }} team{{ '' if r.limit == 1 else 's' }} used</span>
+      <a class="btn small" href="{{ url_for('site.game_page', code=r.game.code) }}">Manage</a>
+      <a class="btn small" href="{{ url_for('site.predictions', code=r.game.code) }}">Predictions</a></div>
+  </div>
+  {% if r.teams %}
+  <div class="tablewrap mt"><table>
+    <thead><tr><th>Team</th><th>Status</th><th class="num">Free transfers</th><th class="num">Points hits</th><th></th></tr></thead>
+    <tbody>{% for t in r.teams %}
+      <tr><td><b>{{ t.name }}</b></td>
+          <td>{% if t.initialized %}<span class="badge green">Squad set</span>{% else %}<span class="badge amber">Draft</span>{% endif %}</td>
+          <td class="num">{{ t.free_transfers }}</td><td class="num">{{ t.points_hit }}</td>
+          <td class="right"><a class="btn small" href="{{ url_for('site.team_page', team_id=t.id) }}">Open</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">No teams yet in this game.</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

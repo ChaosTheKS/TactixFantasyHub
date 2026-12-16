@@ -1,0 +1,34 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<div class="spread mb"><h1>{{ u.name }}</h1><a class="btn small" href="{{ url_for('admin.users') }}">All users</a></div>
+<div class="grid g2 mb">
+ <div class="card"><h3>Account</h3><p>{{ u.email }}<br><span class="muted small">Joined {{ ts(u.created_at) }} · {{ 'Active' if u.active else 'Disabled' }}</span></p>
+  <p>Plan: <b>{{ tier.name if tier else 'Free' }}</b>{% if sub %}<br><span class="muted small">{{ sub.status }} until {{ ts(sub.current_period_end) }} via {{ sub.gateway }}</span>{% endif %}</p>
+  <div class="gap">
+   <form method="post" action="{{ url_for('admin.user_action', uid=u.id) }}">{{ m.csrf() }}
+    <input type="hidden" name="action" value="{{ 'deactivate' if u.active else 'activate' }}"><button class="btn small {{ 'danger' if u.active }}" {% if u.active %}data-confirm="Disable this account? They will not be able to log in."{% endif %}>{{ 'Disable account' if u.active else 'Re-enable account' }}</button></form>
+   <form method="post" action="{{ url_for('admin.user_action', uid=u.id) }}">{{ m.csrf() }}<input type="hidden" name="action" value="reset_password"><button class="btn small" data-confirm="Create a temporary password for this user?">Reset password</button></form>
+  </div></div>
+ <div class="card"><h3>Team limit</h3><p class="hint">Teams per game. Leave empty to follow the user's plan.</p>
+  <form method="post" action="{{ url_for('admin.user_action', uid=u.id) }}" class="gap">{{ m.csrf() }}<input type="hidden" name="action" value="max_teams">
+   <input type="number" name="max_teams" min="0" max="50" value="{{ u.max_teams_override if u.max_teams_override is not none else '' }}" placeholder="plan" class="inline" style="width:90px"><button class="btn small">Save</button></form></div>
+</div>
+
+<div class="card mb"><h3>Payment errors <span class="badge {{ 'red' if errs|selectattr('resolved', 'equalto', 0)|list|length else '' }}">{{ errs|selectattr('resolved', 'equalto', 0)|list|length }} open</span></h3>
+{% if errs %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Gateway</th><th>Code</th><th>What happened</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in errs %}<tr><td class="small">{{ ts(e.created_at) }}</td><td>{{ e.gateway }}</td><td><code>{{ e.code }}</code></td>
+<td>{{ e.message }}{% if e.detail %}<div class="muted small">{{ e.detail }}</div>{% endif %}{% if e.note %}<div class="small"><i>Note: {{ e.note }}</i></div>{% endif %}</td>
+<td>{% if e.resolved %}<span class="badge green">Resolved</span><div class="small muted">{{ e.resolver or '' }} {{ ts(e.resolved_at) }}</div>{% else %}<span class="badge red">Open</span>{% endif %}</td>
+<td><form method="post" action="{{ url_for('admin.payment_error_resolve', eid=e.id) }}" class="gap">{{ m.csrf() }}<input type="text" name="note" placeholder="Note" class="inline" style="width:120px">
+{% if e.resolved %}<input type="hidden" name="reopen" value="1"><button class="btn small">Reopen</button>{% else %}<button class="btn small">Resolve</button>{% endif %}</form></td></tr>
+{% endfor %}</tbody></table></div>{% else %}<p class="muted">No payment errors for this user.</p>{% endif %}</div>
+
+<div class="card mb"><h3>Payments</h3>
+{% if pays %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Plan</th><th class="num">Amount</th><th>Status</th><th>Gateway</th></tr></thead><tbody>
+{% for p in pays %}<tr><td class="small">{{ ts(p.created_at) }}</td><td>{{ p.tier_name or '' }}</td><td class="num">{{ fmt_price(p.amount_minor, p.currency) }}</td><td>{{ p.status }}</td><td class="small">{{ p.gateway }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="muted">No payments.</p>{% endif %}</div>
+
+<div class="card"><h3>Teams</h3>
+{% if teams %}<div class="tablewrap"><table><thead><tr><th>Team</th><th>Game</th><th class="num">Free transfers</th><th>Squad set</th></tr></thead><tbody>
+{% for t in teams %}<tr><td>{{ t.name }}</td><td>{{ t.game_name }}</td><td class="num">{{ t.free_transfers }}</td><td>{{ 'Yes' if t.initialized else 'No' }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No teams.</p>{% endif %}</div>
+{% endblock %}

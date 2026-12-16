@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<div class="spread mb"><h1>{{ game.name }}</h1><a class="btn small" href="{{ url_for('admin.games') }}">All games</a></div>
+{% if cfg %}
+<div class="card mb">
+  <p class="muted small">{{ n_teams }} user team(s). Changing rules affects teams the next time their owners save.</p>
+  {% if cfg.verified %}
+  <details><summary>Rules verification</summary>
+    <p class="small"><b>Confirmed from official sources:</b></p><ul class="small">{% for x in cfg.verified.confirmed %}<li>{{ x }}</li>{% endfor %}</ul>
+    {% if cfg.verified.not_confirmed %}<p class="small"><b>Not confirmed (approximate):</b></p><ul class="small">{% for x in cfg.verified.not_confirmed %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if cfg.sources %}<p class="small"><b>Sources:</b></p><ul class="small">{% for s in cfg.sources %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+  </details>{% endif %}
+</div>
+{% if stages %}
+<div class="card mb"><h3>Stage</h3><p class="small">Current stage: <b>{{ game.stage }}</b>. Moving to a new stage updates club limits and budgets.</p>
+<form method="post" action="{{ url_for('admin.game_stage', game_id=game.id) }}" class="gap">{{ m.csrf() }}
+<select name="stage" class="inline" style="width:auto">{% for s in stages %}<option value="{{ s.code }}" {{ 'selected' if s.code == game.stage else '' }}>{{ s.name }}</option>{% endfor %}</select>
+<button class="btn small" data-confirm="Change the stage for every team in this game?">Set stage</button></form></div>
+{% endif %}
+{% endif %}
+<div class="card"><h3>Rules (JSON)</h3>
+<form method="post">{{ m.csrf() }}
+<label>Display name <input type="text" name="name" value="{{ game.name }}" maxlength="80"></label>
+<label class="check"><input type="checkbox" name="active" {{ 'checked' if game.active else '' }}> Visible to users</label>
+<label>Configuration <textarea name="config" rows="26" style="font-family:monospace;font-size:.8rem" spellcheck="false">{{ text }}</textarea></label>
+<button class="btn primary">Save rules</button></form></div>
+{% endblock %}

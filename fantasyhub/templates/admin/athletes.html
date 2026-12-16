@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Athletes</h1>
+<form method="get" class="gap mb">
+  <select name="game" class="inline" style="width:auto" data-autosubmit>{% for g in games %}<option value="{{ g.id }}" {{ 'selected' if game and g.id == game.id else '' }}>{{ g.name }}</option>{% endfor %}</select>
+</form>
+{% if game %}
+<div class="card mb">
+<form method="get" class="gap">
+  <input type="hidden" name="game" value="{{ game.id }}">
+  <select name="type" class="inline" style="width:auto"><option value="">All types</option>{% for t in types %}<option value="{{ t.code }}" {{ 'selected' if sel.type == t.code else '' }}>{{ t.label }}</option>{% endfor %}</select>
+  <select name="club" class="inline" style="width:auto"><option value="">All clubs</option>{% for c in clubs %}<option {{ 'selected' if sel.club == c else '' }}>{{ c }}</option>{% endfor %}</select>
+  <select name="show" class="inline" style="width:auto"><option value="active" {{ 'selected' if sel.show == 'active' }}>Active</option><option value="inactive" {{ 'selected' if sel.show == 'inactive' }}>Removed</option><option value="all" {{ 'selected' if sel.show == 'all' }}>All</option></select>
+  <input type="search" name="q" value="{{ sel.q }}" placeholder="Search name" class="inline" style="width:180px">
+  <button class="btn small">Filter</button><span class="muted small">{{ total }} athlete(s)</span>
+</form></div>
+
+<div class="card mb"><h3>Add athlete</h3>
+<form method="post" action="{{ url_for('admin.athlete_add') }}" class="gap" style="align-items:flex-end;flex-wrap:wrap">{{ m.csrf() }}
+<input type="hidden" name="game" value="{{ game.id }}">
+<label>Name <input type="text" name="name" required maxlength="80"></label>
+<label>Club / team <input type="text" name="club" required maxlength="80"></label>
+<label>Type <select name="type">{% for t in types %}<option value="{{ t.code }}">{{ t.label }}</option>{% endfor %}</select></label>
+<label>Price <input type="number" name="price" step="0.1" min="0.1" required style="width:90px"></label>
+<label>Status <select name="status"><option>available</option><option>doubtful</option><option>injured</option><option>suspended</option><option>out</option></select></label>
+<button class="btn primary">Add</button></form></div>
+
+<div class="card"><div class="tablewrap"><table>
+<thead><tr><th>Name</th><th>Club</th><th>Type</th><th>Price</th><th>Status</th><th>Chance</th><th></th></tr></thead><tbody>
+{% for r in rows %}
+<tr class="{{ '' if r.active else 'off' }}">
+<td colspan="7" style="padding:0">
+ <form method="post" action="{{ url_for('admin.athlete_edit', eid=r.id) }}" class="gap" style="padding:6px 8px;flex-wrap:nowrap">{{ m.csrf() }}
+  <input type="text" name="name" value="{{ r.name }}" class="inline" style="width:160px">
+  <input type="text" name="club" value="{{ r.club }}" class="inline" style="width:150px">
+  <select name="type" class="inline" style="width:auto">{% for t in types %}<option value="{{ t.code }}" {{ 'selected' if r.type == t.code else '' }}>{{ t.code }}</option>{% endfor %}</select>
+  <input type="number" name="price" value="{{ r.price }}" step="0.1" min="0.1" class="inline" style="width:80px">
+  <select name="status" class="inline" style="width:auto">{% for s in ['available','doubtful','injured','suspended','out'] %}<option {{ 'selected' if r.status == s else '' }}>{{ s }}</option>{% endfor %}</select>
+  <input type="number" name="chance" value="{{ r.chance if r.chance is not none else '' }}" step="0.05" min="0" max="1" placeholder="0–1" class="inline" style="width:70px">
+  <button class="btn small" name="action" value="save">Save</button>
+  {% if r.active %}<button class="btn small danger" name="action" value="remove" data-confirm="Remove {{ r.name }}? If they are on any team or have history, they are deactivated instead of erased.">Remove</button>
+  {% else %}<button class="btn small" name="action" value="restore">Restore</button>{% endif %}
+ </form></td></tr>
+{% else %}<tr><td colspan="7" class="muted">No athletes match.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if pages > 1 %}<div class="gap mt">
+{% if page > 1 %}<a class="btn small" href="{{ url_for('admin.athletes', game=game.id, type=sel.type, club=sel.club, q=sel.q, show=sel.show, page=page-1) }}">Previous</a>{% endif %}
+<span class="muted small">Page {{ page }} of {{ pages }}</span>
+{% if page < pages %}<a class="btn small" href="{{ url_for('admin.athletes', game=game.id, type=sel.type, club=sel.club, q=sel.q, show=sel.show, page=page+1) }}">Next</a>{% endif %}</div>{% endif %}
+</div>
+{% else %}<p class="muted">No games yet.</p>{% endif %}
+{% endblock %}

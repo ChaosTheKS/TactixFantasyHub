@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Admins</h1>
+<p class="muted">Primary admins can create more admins and choose which pages each one may open. Primary admins always have full access.</p>
+<div class="card mb"><div class="tablewrap"><table>
+<thead><tr><th>Admin</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>
+{% for a in admins %}<tr><td><b>{{ a.name }}</b><div class="muted small">{{ a.email }}{% if not a.active %} · disabled{% endif %}</div></td>
+<td>{{ 'Primary' if a.is_primary else 'Limited' }}</td>
+<td>{% if a.is_primary %}All pages{% else %}
+<form method="post" action="{{ url_for('admin.admin_update', uid=a.id) }}" class="gap" style="flex-wrap:wrap">{{ m.csrf() }}<input type="hidden" name="action" value="perms">
+{% for k, label in ADMIN_PERMS.items() %}<label class="check" style="margin:0"><input type="checkbox" name="perms" value="{{ k }}" {{ 'checked' if k in perms_of(a) }}> {{ label }}</label>{% endfor %}
+<button class="btn small">Save access</button></form>{% endif %}</td>
+<td>{% if not a.is_primary %}<div class="gap">
+<form method="post" action="{{ url_for('admin.admin_update', uid=a.id) }}">{{ m.csrf() }}<input type="hidden" name="action" value="{{ 'disable' if a.active else 'enable' }}"><button class="btn small">{{ 'Disable' if a.active else 'Enable' }}</button></form>
+<form method="post" action="{{ url_for('admin.admin_update', uid=a.id) }}">{{ m.csrf() }}<input type="hidden" name="action" value="reset_password"><button class="btn small" data-confirm="Create a temporary password?">Reset password</button></form></div>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div></div>
+<div class="card"><h3>Add an admin</h3>
+<form method="post">{{ m.csrf() }}
+ <div class="grid g2"><label>Name <input type="text" name="name" required maxlength="60"></label><label>Email <input type="email" name="email" required></label></div>
+ <p class="small"><b>Pages this admin can open</b></p>
+ <div class="gap" style="flex-wrap:wrap">{% for k, label in ADMIN_PERMS.items() %}<label class="check"><input type="checkbox" name="perms" value="{{ k }}"> {{ label }}</label>{% endfor %}</div>
+ <p class="hint">A temporary password is shown once. The admin must change it at first login.</p>
+ <button class="btn primary">Create admin</button></form></div>
+{% endblock %}

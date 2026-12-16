@@ -1,0 +1,59 @@
+{% extends "admin/base.html" %}{% import "_macros.html" as m with context %}
+{% block admin %}
+<h1>Data and predictions</h1>
+<form method="get" class="mb"><select name="game" class="inline" style="width:auto" data-autosubmit>{% for g in games %}<option value="{{ g.id }}" {{ 'selected' if game and g.id == game.id else '' }}>{{ g.name }}</option>{% endfor %}</select></form>
+{% if game %}
+<div class="grid g2 mb">
+ <div class="card"><h3>Upload a file</h3>
+  <p class="hint">CSV or Excel (.xlsx). Download a template for each type, fill it in, then upload. Rows with problems are skipped and listed in the log below.</p>
+  <form method="post" action="{{ url_for('admin.data_upload') }}" enctype="multipart/form-data">{{ m.csrf() }}
+   <input type="hidden" name="game" value="{{ game.id }}">
+   <label>Data type <select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ k }}: {{ v.help }}</option>{% endfor %}</select></label>
+   <label>File <input type="file" name="file" accept=".csv,.xlsx" required></label>
+   <label class="check"><input type="checkbox" name="deactivate_missing"> Athletes only: deactivate athletes missing from the file</label>
+   <button class="btn primary">Import</button></form>
+  <p class="small mt">Templates: {% for k in kinds %}<b>{{ k }}</b> <a href="{{ url_for('admin.data_template', kind=k, ext='csv') }}">csv</a> · <a href="{{ url_for('admin.data_template', kind=k, ext='xlsx') }}">xlsx</a>{{ '; ' if not loop.last }}{% endfor %}</p></div>
+ <div class="card"><h3>Predictions</h3>
+  <p class="small">Next game day: <b>{{ next_gd if next_gd else 'none scheduled' }}</b>. Predictions use history, fixtures and current athlete status.</p>
+  <form method="post" action="{{ url_for('admin.data_predict') }}" class="mb">{{ m.csrf() }}<input type="hidden" name="game" value="{{ game.id }}"><button class="btn primary">Run predictions now</button></form>
+  {% for r in runs %}<div class="small">{{ ts(r.created_at) }} · {{ r.status }} · game day {{ r.gameday }} · {{ r.n_entities }} athletes · {{ r.seconds }}s {{ r.message }}</div>{% endfor %}
+  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+  <h3>Close a game day</h3>
+  <p class="hint">After results and stats are imported: marks fixtures played and adds each team's free transfer (within the cap).</p>
+  <form method="post" action="{{ url_for('admin.data_close') }}" class="gap">{{ m.csrf() }}<input type="hidden" name="game" value="{{ game.id }}">
+   <input type="number" name="gameday" min="1" value="{{ next_gd or '' }}" class="inline" style="width:90px" required>
+   <button class="btn small" data-confirm="Close this game day for all teams?">Close game day</button></form></div>
+</div>
+
+<div class="card mb"><h3>Add one row by hand</h3>
+ <form method="post" action="{{ url_for('admin.data_manual') }}">{{ m.csrf() }}<input type="hidden" name="game" value="{{ game.id }}">
+  <label>Data type <select name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ k }}</option>{% endfor %}</select></label>
+  <div class="grid g3">
+  {% set cols = [] %}{% for k, v in kinds.items() %}{% for col in v.required + v.optional %}{% if col not in cols %}{% set _ = cols.append(col) %}{% endif %}{% endfor %}{% endfor %}
+  {% for col in cols %}<label>{{ col }} <input type="text" name="{{ col }}"></label>{% endfor %}</div>
+  <p class="hint">Fill only the columns used by the chosen data type (required ones are shown in its template). Leave the rest empty.</p>
+  <button class="btn">Add row</button></form></div>
+
+<div class="card mb"><h3>Live data connectors (API)</h3>
+ <p class="hint">Fetches JSON from an API you have a licence for. Put keys in server environment variables and refer to them as <code>${NAME}</code> in header values. Run all with <code>flask fetch-live</code> on a schedule.</p>
+ {% if connectors %}<div class="tablewrap"><table><thead><tr><th>Type</th><th>URL</th><th>Last run</th><th></th></tr></thead><tbody>
+ {% for c in connectors %}<tr><td>{{ c.kind }}</td><td class="small">{{ c.url }}</td><td class="small">{{ ts(c.last_run) }} {{ c.last_status }}</td>
+ <td class="right"><form method="post" action="{{ url_for('admin.data_connectors') }}" class="gap">{{ m.csrf() }}<input type="hidden" name="game" value="{{ game.id }}"><input type="hidden" name="id" value="{{ c.id }}">
+ <button class="btn small" name="action" value="run">Run</button><button class="btn small danger" name="action" value="delete" data-confirm="Delete this connector?">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+ <form method="post" action="{{ url_for('admin.data_connectors') }}" class="mt">{{ m.csrf() }}<input type="hidden" name="game" value="{{ game.id }}"><input type="hidden" name="action" value="add">
+  <div class="grid g2">
+   <label>Data type <select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+   <label>URL (https) <input type="text" name="url" placeholder="https://api.example.com/players" required></label>
+   <label>Path to the list in the JSON <input type="text" name="json_path" placeholder="data.players"></label>
+   <label>Headers (JSON) <input type="text" name="headers" placeholder='{"X-Api-Key": "${MY_API_KEY}"}'></label>
+  </div>
+  <label>Field map (JSON, source field to our column) <input type="text" name="field_map" placeholder='{"full_name": "name", "team": "club"}'></label>
+  <button class="btn">Add connector</button></form></div>
+
+<div class="card"><h3>Import log</h3>
+ {% if imports %}<div class="tablewrap"><table><thead><tr><th>When</th><th>Type</th><th>Source</th><th class="num">OK</th><th class="num">Errors</th><th>By</th></tr></thead><tbody>
+ {% for i in imports %}<tr><td>{{ ts(i.created_at) }}</td><td>{{ i.kind }}</td><td>{{ i.source }} {{ i.filename or '' }}</td><td class="num">{{ i.rows_ok }}</td><td class="num">{{ i.rows_err }}</td><td class="small">{{ i.email or '' }}</td></tr>
+ {% set errs = errors_of(i) %}{% if errs %}<tr><td colspan="6" class="small" style="color:#c62828">{% for e in errs[:8] %}{{ e }}<br>{% endfor %}{% if errs|length > 8 %}…and {{ errs|length - 8 }} more{% endif %}</td></tr>{% endif %}
+ {% endfor %}</tbody></table></div>{% else %}<p class="muted">Nothing imported yet.</p>{% endif %}</div>
+{% endif %}
+{% endblock %}
