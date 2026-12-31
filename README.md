@@ -9,7 +9,7 @@ Starts with Premier League, Champions League, F1 and NFL. New games are added fr
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python run.py                                          # http://127.0.0.1:5000
+
 ```
 
 On first start the app creates the database, four games, three paid tiers plus a free tier, and **two primary admins**.
@@ -19,6 +19,8 @@ Delete that file once you have saved the passwords.
 
 **Demo data is fictional** (made-up clubs and athletes) so the whole flow can be tried. For real data set `FH_SEED_DEMO=0`
 before the first start, then load athletes, fixtures, results and stats from the admin Data page.
+
+On Windows you can instead double-click `start.bat` (creates a virtual environment, installs, starts the site and opens the browser).
 
 Run the tests: `pip install -r requirements-dev.txt && pytest`
 
